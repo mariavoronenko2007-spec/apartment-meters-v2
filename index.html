@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Счётчики квартиры — расчёт коммунальных платежей</title>
+  <style>
+    :root { color-scheme: light; --bg:#f7f8fa; --card:#fff; --ink:#18212d; --muted:#657183; --line:#e4e8ed; --blue:#2455b6; --blue-pale:#eaf0fc; --red:#b72d37; --green:#21714b; --shadow:0 8px 28px rgba(26,39,61,.045) }
+    * {box-sizing:border-box} body {margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+    main {max-width:1150px;margin:0 auto;padding:34px 22px 70px} header{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:26px;flex-wrap:wrap}
+    h1{font-size:clamp(26px,3.4vw,36px);line-height:1.15;letter-spacing:-.9px;margin:0 0 9px} .lead{color:var(--muted);margin:0}
+    .month-choice{display:flex;flex-direction:column;gap:5px;background:white;border:1px solid var(--line);padding:12px 16px;border-radius:14px;min-width:190px;box-shadow:var(--shadow)}
+    .eyebrow{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.035em;text-transform:uppercase} input[type=month]{font:inherit;color:var(--ink);border:0;outline:0;width:100%;font-weight:650;background:transparent}
+    .summary {display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:20px} .summary .card{padding:24px 26px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+    .total{font-size:clamp(29px,5vw,43px);font-weight:750;letter-spacing:-1.5px;line-height:1.25;margin:8px 0 5px;font-variant-numeric:tabular-nums} .sub{color:var(--muted);font-size:13px;margin:7px 0 0}
+    .metric{font-size:26px;font-weight:750;margin:9px 0 4px} .section{padding:22px 24px;margin-bottom:20px}
+    .section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px} h2{font-size:19px;margin:0;letter-spacing:-.25px}
+    .table-head, .meter-row {display:grid;grid-template-columns:minmax(146px,1.45fr) repeat(3,minmax(100px,1fr)) minmax(75px,.8fr) minmax(110px,1fr) 24px;column-gap:11px;align-items:center}
+    .table-head{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.015em;padding:9px 0 11px;border-bottom:1px solid var(--line)}
+    .meter-row{padding:15px 0;border-bottom:1px solid var(--line)} .meter-row:last-child{border-bottom:0}
+    .meter-name{font-weight:700;line-height:1.2;overflow-wrap:anywhere} .meter-unit{font-size:12px;color:var(--muted);margin-top:5px}
+    .numinput, .textinput{width:100%;border:1px solid #d4dbe4;background:#fff;padding:11px 10px;border-radius:10px;color:var(--ink);font:inherit;min-width:0;outline:none}
+    .numinput:focus,.textinput:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-pale)} .numinput.invalid{border-color:var(--red);background:#fffafa}
+    .calc{text-align:right;font-variant-numeric:tabular-nums;font-weight:650;overflow-wrap:anywhere} .calc.muted{font-weight:450;color:#9ba4b0} .remove{border:0;background:transparent;color:#8d99a6;font-size:22px;cursor:pointer;padding:0 2px;line-height:1.2} .remove:hover{color:var(--red)}
+    .row-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px} button{font:inherit;cursor:pointer;transition:background .15s} .primary{background:var(--blue);border:1px solid var(--blue);color:#fff;font-weight:650;padding:12px 17px;border-radius:11px} .primary:hover{background:#194598}
+    .secondary{background:#fff;border:1px solid #d9dfe7;color:var(--ink);padding:11px 15px;border-radius:11px;font-weight:550} .secondary:hover{background:#f5f7fb} .soft{background:var(--blue-pale);color:var(--blue);border:1px solid transparent;padding:10px 13px;border-radius:10px;font-weight:650}
+    .status{font-size:13px;color:var(--muted);margin-left:auto} .status.ok{color:var(--green)} .status.error{color:var(--red)}
+    .add-form{margin-top:15px;display:none;gap:10px;align-items:end;flex-wrap:wrap;padding:15px;background:#f9fafc;border-radius:12px;border:1px solid var(--line)}
+    .add-form.open{display:flex} .field{display:flex;flex:1 1 220px;flex-direction:column;gap:5px}.field.small{flex:0 1 120px} .field label{font-size:12px;font-weight:700;color:var(--muted)}
+    .history-list{display:grid;gap:10px}.history-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+    .history-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} .history-amount{font-weight:750;font-size:17px}.history-actions{display:flex;gap:8px;flex-wrap:wrap} .small-btn{background:#fff;border:1px solid var(--line);padding:6px 9px;border-radius:8px;color:var(--ink);font-size:13px} .small-btn.danger{color:var(--red)}
+    .details{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:none}.details.open{display:block} .detail-line{display:flex;justify-content:space-between;gap:10px;margin:5px 0}
+    .empty{padding:22px 5px;color:var(--muted);font-size:14px} .helper{color:var(--muted);font-size:13px;margin:0 0 14px}.foot{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.7}
+    .history-bar{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px} input[type=file]{display:none}
+    @media(max-width:980px){.table-head{display:none}.meter-row{grid-template-columns:repeat(2,minmax(0,1fr)) 26px;gap:10px;position:relative}.meter-info{grid-column:1/3}.remove{grid-column:3;grid-row:1;align-self:start}.input-group:before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.input-group{min-width:0}.input-group.tariff{grid-column:1}.usage-group{grid-column:2;align-self:end}.amount-group{grid-column:1/4;display:flex;justify-content:space-between;background:#f7f9fc;padding:9px 11px;border-radius:8px}.amount-group:before{content:"К оплате";font-size:13px;color:var(--muted)}.calc{text-align:left}.usage-group .calc{text-align:right;padding:12px 5px}}
+    @media(max-width:580px){main{padding:22px 13px 50px}.summary{grid-template-columns:1fr}.summary .card,.section{padding:19px 16px}.status{margin-left:0;width:100%}.meter-row{padding:18px 0}.field.small{flex:1 1 100px}}
+   .reading-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.reading-dates label{display:grid;gap:6px;font-size:14px;font-weight:650}.reading-dates input{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);font:inherit}@media(max-width:480px){.reading-dates{grid-template-columns:1fr}}
+
+    .summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.summary .card{padding:20px}.summary .total{font-size:clamp(20px,3vw,34px);letter-spacing:-.7px;overflow-wrap:anywhere}.summary .grand{border:2px solid var(--blue)}.summary-status{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px;padding:0 4px}.summary-status .metric{font-size:13px;margin:0}.summary-status .sub{margin:0}@media(max-width:580px){.summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary .card{padding:13px 10px}.summary .grand{grid-column:1/-1}.summary .eyebrow{font-size:10px}.summary .total{font-size:23px}.summary .grand .total{font-size:34px}}
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#2455b6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>@media(max-width:580px){input, .numinput,.textinput{font-size:16px}.row-actions button{flex:1 1 auto}main{padding-bottom:calc(50px + env(safe-area-inset-bottom))}}</style>
+<style>
+[hidden]{display:none!important}.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px 16px}.auth-card{width:min(100%,440px);padding:30px;display:grid;gap:14px}.auth-card h1{font-size:27px;margin:0}.auth-card form,.auth-card label,.apartment-editor label{display:grid;gap:7px}.auth-card form{gap:15px}.auth-card label,.apartment-select,.apartment-editor label{font-size:13px;font-weight:650}.auth-tabs,.account-actions{display:flex;gap:8px;flex-wrap:wrap}.auth-tabs button{flex:1}.link-button{color:var(--blue);background:transparent;border:0;text-align:left;padding:5px 0}.auth-rule{border-top:1px solid var(--line);margin:4px 0 16px}.full-width{width:100%}.account-bar,.apartment-bar{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.account-bar strong{overflow-wrap:anywhere}.apartment-select{display:grid;gap:5px;flex:1;min-width:170px}.apartment-editor{padding:16px;margin-bottom:15px;display:grid;gap:10px}.account-actions button{font-size:13px}.account-bar .sub{margin-top:3px}.sync-error{color:var(--red)}.sync-ok{color:var(--green)}.auth-card input{font-size:16px}.auth-card img{border-radius:13px}.auth-card .sub{margin:0}.account-actions button:disabled,.auth-card button:disabled{opacity:.5;cursor:wait}@media(max-width:580px){.auth-card{padding:23px}.account-bar,.apartment-bar{padding:12px}.account-actions{width:100%}.account-actions button{flex:1}.apartment-select{min-width:100%}.summary .sub{font-size:11px}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+  <section id="auth-screen" class="auth-screen">
+    <div class="card auth-card">
+      <img src="icon-192.png" width="56" height="56" alt="">
+      <h1>Счётчики квартиры</h1>
+      <p class="lead" id="auth-caption">Войдите, чтобы сохранить показания и историю в личном кабинете.</p>
+      <div class="auth-tabs" id="auth-tabs"><button id="login-tab" class="soft">Вход</button><button id="signup-tab" class="secondary">Регистрация</button></div>
+      <form id="auth-form">
+        <label id="email-label">Электронная почта<input id="email" class="textinput" type="email" autocomplete="email" required></label>
+        <label id="password-label">Пароль<input id="password" class="textinput" type="password" autocomplete="current-password" minlength="8" required></label>
+        <button id="auth-submit" class="primary" type="submit">Войти</button>
+      </form>
+      <button id="reset-link" class="link-button">Забыли пароль?</button>
+      <button id="back-login" class="link-button" hidden>Вернуться ко входу</button>
+      <p id="auth-message" role="status" class="sub"></p>
+      <div id="demo-section"><div class="auth-rule"></div><button id="demo" class="secondary full-width">Попробовать без аккаунта</button><p class="sub">Тестовый режим: данные только на этом устройстве.</p></div>
+    </div>
+  </section>
+  <main id="workspace" hidden>
+    <div class="account-bar card">
+      <div><strong id="account-name"></strong><p id="sync-status" class="sub" role="status"></p></div>
+      <div class="account-actions"><button id="sync" class="secondary">Обновить из облака</button><button id="logout" class="secondary">Выйти</button></div>
+    </div>
+    <div class="apartment-bar card">
+      <label class="apartment-select">Квартира<select class="textinput" id="apartments"></select></label>
+      <div class="account-actions"><button id="add-apartment" class="soft">+ Квартира</button><button id="rename-apartment" class="secondary">Переименовать</button><button id="delete-apartment" class="secondary">Удалить</button></div>
+    </div>
+    <form id="apartment-form" class="card apartment-editor" hidden>
+      <label>Название квартиры<input id="apartment-name" class="textinput" maxlength="60" required placeholder="Например, Моя квартира"></label>
+      <div class="account-actions"><button class="primary" type="submit">Сохранить</button><button id="cancel-apartment" type="button" class="secondary">Отмена</button></div>
+    </form>
+    <header>
+      <div><h1>Счётчики квартиры</h1><p class="lead">Введите показания и тарифы — расходы рассчитаются автоматически.</p></div>
+      <label class="month-choice"><span class="eyebrow">Расчётный месяц</span><input type="month" id="month" aria-label="Расчётный месяц"></label>
+    </header>
+    <div class="summary" aria-live="polite">
+      <div class="card"><div class="eyebrow">Итого за воду</div><div id="water-total" class="total">—</div><p class="sub">ХВС + ГВС + водоотведение</p></div>
+      <div class="card"><div class="eyebrow">Итого за электричество</div><div id="electric-total" class="total">—</div><p class="sub">Т1 + Т2 + Т3</p></div>
+      <div class="card grand"><div class="eyebrow">Общая сумма к оплате</div><div id="total" class="total">0,00 ₽</div><p class="sub">Все добавленные услуги</p></div>
+      <div class="summary-status"><span>Заполнено:</span><span id="counter" class="metric">0</span><span id="filled" class="sub">Заполните показания за месяц</span></div>
+    </div>
+    <section class="card section">
+      <div class="section-title"><h2>Показания и тарифы</h2><button type="button" id="add-trigger" class="soft">+ Добавить счётчик</button></div>
+      <p class="helper">Расход = текущее показание − предыдущее. К оплате = расход × тариф. Дробные числа можно вводить с запятой.</p>
+      <div class="reading-dates"><label>Дата предыдущих показаний<input type="date" id="prev-date"></label><label>Дата текущих показаний<input type="date" id="curr-date"></label></div><div class="table-head"><span>Счётчик</span><span>Предыдущие</span><span>Текущие</span><span>Тариф, ₽/ед.</span><span style="text-align:right">Расход</span><span style="text-align:right">К оплате</span><span></span></div>
+      <div id="meter-list"></div>
+      <form id="add-form" class="add-form" autocomplete="off"><div class="field"><label for="new-name">Название счётчика</label><input class="textinput" id="new-name" placeholder="Например, газ" required maxlength="55"></div><div class="field small"><label for="new-unit">Единица измерения</label><input class="textinput" id="new-unit" placeholder="м³, кВт·ч" value="м³" maxlength="12" required></div><button class="primary" type="submit">Добавить</button><button type="button" id="cancel-add" class="secondary">Отмена</button></form>
+      <div class="row-actions"><button class="primary" type="button" id="save">Сохранить месяц</button><button class="secondary" type="button" id="next">Следующий месяц →</button><button class="secondary" type="button" id="copy">Скопировать расчёт</button><span class="status" id="status" role="status" aria-live="polite">Показания ещё не сохранены</span></div>
+    </section>
+    <section class="card section"><div class="section-title"><h2>История по месяцам</h2></div><div id="history" class="history-list"></div><div class="history-bar"><button type="button" class="secondary" id="export">Скачать резервную копию</button><button type="button" class="secondary" id="import-btn">Восстановить из копии</button><input type="file" id="import-file" accept="application/json,.json"></div><p class="foot">В личном кабинете данные сохраняются в облаке после нажатия «Сохранить месяц». В тестовом режиме — только в этом браузере. Резервная копия относится к выбранной квартире. Тарифы задаются вручную — в разных домах и регионах они отличаются.</p></section>
+  </main>
+  <script>
+    'use strict';
+    const KEY='kvartira_demo_v2';
+    const makeDefault=()=>({meters:[
+      {id:'cold',name:'Холодная вода',unit:'м³',tariff:''},
+      {id:'hot',name:'Горячая вода',unit:'м³',tariff:''},
+      {id:'drain',name:'Водоотведение',unit:'м³',tariff:''},
+      {id:'electric_1',name:'Электричество Т1 — пик',unit:'кВт·ч',tariff:''},
+{id:'electric_2',name:'Электричество Т2 — ночь',unit:'кВт·ч',tariff:''},
+{id:'electric_3',name:'Электричество Т3 — полупик',unit:'кВт·ч',tariff:''}
+    ],records:{}});
+    const byId=id=>document.getElementById(id);
+    const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+    const number=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3}).format(n);
+    const num=s=>{if(typeof s==='number')return s;const t=String(s??'').trim().replace(/\s/g,'').replace(',','.');if(!t)return null;const x=Number(t);return Number.isFinite(x)?x:NaN};
+    const validMoney=v=>v!==null&&Number.isFinite(v)&&v>=0;
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let db=makeDefault();
+    function validateDb(d){return !!d&&Array.isArray(d.meters)&&d.meters.length<=200&&d.meters.every(m=>m&&typeof m.id==='string'&&/^[a-zA-Z0-9_]{1,100}$/.test(m.id)&&!['__proto__','constructor','prototype'].includes(m.id)&&typeof m.name==='string'&&typeof m.unit==='string')&&new Set(d.meters.map(m=>m.id)).size===d.meters.length&&d.records&&typeof d.records==='object'&&!Array.isArray(d.records)&&Object.entries(d.records).every(([k,r])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&r&&Array.isArray(r.rows)&&r.rows.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&typeof x.unit==='string'&&Number.isFinite(x.amount)&&Number.isFinite(x.usage)));}
+    function upgrade(d){const i=d.meters.findIndex(m=>m.id==='electric');if(i>=0&&!d.meters.some(m=>m.id.startsWith('electric_')))d.meters.splice(i,1,...makeDefault().meters.filter(m=>m.id.startsWith('electric_')));if(!d.meters.some(m=>m.id==='drain'))d.meters.splice(Math.max(0,d.meters.findIndex(m=>m.id==='hot')+1),0,makeDefault().meters.find(m=>m.id==='drain'));return d;}
+ db=upgrade(db);let draft={};
+    let dirty=false;
+    let canStore=true;
+    async function persist(){return await storeWorkspace();}
+    function setStatus(message,error=false,ok=false){const el=byId('status');el.textContent=message;el.className='status'+(error?' error':ok?' ok':'')}
+    function monthText(month){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return month;const [y,m]=month.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}
+    function prevReading(id,month){const earlier=Object.keys(db.records).filter(key=>key<month).sort().reverse();for(const key of earlier){const row=db.records[key]?.rows?.find(r=>r.id===id);if(row&&Number.isFinite(Number(row.curr)))return String(row.curr??'')}return ''}
+    function dateText(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.split('-').reverse().join('.'):'не указана'}
+    function buildDraft(month){const old=db.records[month];const earlier=Object.keys(db.records).filter(k=>k<month).sort().pop();byId('prev-date').value=old?old.prevDate||'':db.records[earlier]?.currDate||'';byId('curr-date').value=old?.currDate||'';draft={};for(const meter of db.meters){const row=old?.rows?.find(r=>r.id===meter.id);draft[meter.id]={prev:row?String(row.prev??''):prevReading(meter.id,month),curr:row?String(row.curr??''):'',tariff:row?String(row.tariff):String(meter.tariff??'')}}dirty=false}
+    function renderRows(){const root=byId('meter-list');root.innerHTML='';for(const meter of db.meters){const data=draft[meter.id]??{prev:'',curr:'',tariff:String(meter.tariff??'')};const wrapper=document.createElement('div');wrapper.className='meter-row';wrapper.dataset.id=meter.id;
+      wrapper.innerHTML=`<div class="meter-info"><div class="meter-name">${esc(meter.name)}</div><div class="meter-unit">${esc(meter.unit)}</div></div>
+      <div class="input-group" data-label="Предыдущие"><input aria-label="${esc(meter.name)} — предыдущие показания" class="numinput" inputmode="decimal" data-field="prev" placeholder="0" value="${esc(data.prev)}"></div>
+      <div class="input-group" data-label="Текущие"><input aria-label="${esc(meter.name)} — текущие показания" class="numinput" inputmode="decimal" data-field="curr" placeholder="0" value="${esc(data.curr)}"></div>
+      <div class="input-group tariff" data-label="Тариф, ₽/ед."><input aria-label="${esc(meter.name)} — тариф" class="numinput" inputmode="decimal" data-field="tariff" placeholder="Введите тариф" value="${esc(data.tariff)}"></div>
+      <div class="input-group usage-group" data-label="Расход"><div class="calc muted" data-value="usage">—</div></div><div class="amount-group"><div class="calc muted" data-value="amount">—</div></div>
+      <button type="button" class="remove" title="Убрать счётчик" aria-label="Удалить ${esc(meter.name)}">×</button>`;
+      if(meter.id==='drain'){for(const field of ['prev','curr']){const input=wrapper.querySelector(`[data-field="${field}"]`);input.parentElement.innerHTML='<div class="calc muted">—</div>';}wrapper.querySelector('.meter-unit').textContent='м³ · расход ХВС + ГВС';}
+      if(['cold','hot','drain','electric_1','electric_2','electric_3'].includes(meter.id))wrapper.querySelector('.remove').style.visibility='hidden';
+      root.append(wrapper);
+      wrapper.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{data[input.dataset.field]=input.value;draft[meter.id]=data;dirty=true;setStatus('Есть несохранённые изменения');calculate()}));
+      wrapper.querySelector('.remove').addEventListener('click',async()=>{if(!confirm(`Убрать счётчик «${meter.name}» из списка? Ранее сохранённая история останется.`))return;const before=db.meters;db.meters=db.meters.filter(m=>m.id!==meter.id);if(!await persist()){db.meters=before;return}delete draft[meter.id];dirty=true;renderRows();calculate();setStatus('Список изменён. Сохраните месяц.')});
+    }calculate()}
+    function compute(){let total=0,filled=0;const rows=[];
+      const waterUsage=id=>{const d=draft[id]||{},p=num(d.prev),c=num(d.curr);return validMoney(p)&&validMoney(c)&&c>=p?c-p:null};
+      for(const meter of db.meters){const d=draft[meter.id]??{};let p=num(d.prev),c=num(d.curr);const t=num(d.tariff);let usage=validMoney(p)&&validMoney(c)&&c>=p?c-p:null;
+      if(meter.id==='drain'){const cold=waterUsage('cold'),hot=waterUsage('hot');usage=cold!==null&&hot!==null?cold+hot:null;p=null;c=null;}
+      const ok=usage!==null&&validMoney(t);const amount=ok?Math.round((usage*t+Number.EPSILON)*100)/100:null;if(ok){total+=amount;filled++}rows.push({meter,d,prev:p,curr:c,tariff:t,ok,usage,amount})}return {rows,total,filled}}
+    function calculate(){const data=compute();byId('total').textContent=money(data.total);const w=data.rows.filter(r=>['cold','hot','drain'].includes(r.meter.id));byId('water-total').textContent=w.length===3&&w.every(r=>r.ok)?money(w.reduce((s,r)=>s+r.amount,0)):'—';const e=data.rows.filter(r=>r.meter.id.startsWith('electric_'));byId('electric-total').textContent=e.length&&e.every(r=>r.ok)?money(e.reduce((s,r)=>s+r.amount,0)):'—';byId('counter').textContent=`${data.filled} из ${db.meters.length}`;byId('filled').textContent=data.filled===db.meters.length&&db.meters.length?'Все счётчики заполнены':'Заполните предыдущие, текущие показания и тариф';for(const r of data.rows){const box=[...document.querySelectorAll('.meter-row')].find(el=>el.dataset.id===r.meter.id);if(!box)continue;const usage=box.querySelector('[data-value="usage"]');const amount=box.querySelector('[data-value="amount"]');usage.textContent=r.usage!==null?`${number(r.usage)} ${r.meter.unit}`:'—';amount.textContent=r.ok?money(r.amount):'—';usage.classList.toggle('muted',r.usage===null);amount.classList.toggle('muted',!r.ok);box.querySelectorAll('input').forEach(input=>{const val=num(r.d[input.dataset.field]);input.classList.toggle('invalid',r.d[input.dataset.field]!==''&&(!validMoney(val)||(input.dataset.field==='curr'&&validMoney(r.prev)&&validMoney(val)&&val<r.prev)))})}return data}
+    async function save(){if(!db.meters.length){setStatus('Добавьте хотя бы один счётчик',true);return}const data=compute();if(data.filled!==db.meters.length){setStatus('Заполните корректно все показания и тарифы. Текущие не могут быть меньше предыдущих.',true);return}const month=byId('month').value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){setStatus('Выберите месяц',true);return}const prevDate=byId('prev-date').value,currDate=byId('curr-date').value;if(!prevDate||!currDate||prevDate>currDate){setStatus('Укажите обе даты в правильном порядке.',true);return}const previousRecord=db.records[month],previousTariffs=db.meters.map(m=>m.tariff);db.records[month]={prevDate,currDate,rows:data.rows.map(r=>({id:r.meter.id,name:r.meter.name,unit:r.meter.unit,prev:r.prev,curr:r.curr,tariff:r.tariff,usage:r.usage,amount:r.amount})),total:data.total,savedAt:new Date().toISOString()};for(const r of data.rows)r.meter.tariff=r.tariff;if(await persist()){dirty=false;setStatus(`Сохранено за ${monthText(month)}`,false,true);renderHistory()}else{if(previousRecord)db.records[month]=previousRecord;else delete db.records[month];db.meters.forEach((m,i)=>m.tariff=previousTariffs[i]);dirty=true;}}
+    function renderHistory(){const root=byId('history');root.innerHTML='';const keys=Object.keys(db.records).sort().reverse();if(!keys.length){root.innerHTML='<div class="empty">Пока нет сохранённых месяцев. Заполните показания и нажмите «Сохранить месяц».</div>';return}for(const month of keys){const record=db.records[month];const item=document.createElement('div');item.className='history-item';const rows=Array.isArray(record.rows)?record.rows:[];const sum=rows.reduce((acc,r)=>acc+Number(r.amount||0),0);item.innerHTML=`<div class="history-top"><div><strong>${esc(monthText(month))}</strong><div class="sub">${rows.length} счётч.</div><div class="sub">Предыдущие: ${dateText(record.prevDate)} · Текущие: ${dateText(record.currDate)}</div></div><div class="history-amount">${money(sum)}</div><div class="history-actions"><button type="button" class="small-btn" data-action="show">Подробности</button><button type="button" class="small-btn" data-action="open">Открыть</button><button type="button" class="small-btn danger" data-action="delete">Удалить</button></div></div><div class="details">${rows.map(r=>`<div class="detail-line"><span>${esc(r.name)}: ${number(Number(r.usage))} ${esc(r.unit)}</span><strong>${money(Number(r.amount))}</strong></div>`).join('')}</div>`;
+      item.querySelector('[data-action="show"]').addEventListener('click',e=>{const detail=item.querySelector('.details');const isOpen=detail.classList.toggle('open');e.target.textContent=isOpen?'Скрыть':'Подробности'});
+      item.querySelector('[data-action="open"]').addEventListener('click',()=>changeMonth(month));
+      item.querySelector('[data-action="delete"]').addEventListener('click',async()=>{if(!confirm(`Удалить сохранённый расчёт за ${monthText(month)}?`))return;const before=db.records[month];delete db.records[month];if(!await persist()){db.records[month]=before;return}if(byId('month').value===month){buildDraft(month);renderRows()}renderHistory();setStatus('Расчёт удалён')});root.append(item)}}
+    function changeMonth(month){if(dirty&&!confirm('Несохранённые изменения пропадут. Перейти к другому месяцу?')){byId('month').value=currentMonth;return}currentMonth=month;byId('month').value=month;buildDraft(month);renderRows();setStatus(db.records[month]?`Загружен расчёт за ${monthText(month)}`:'Заполните показания и сохраните месяц',false,!!db.records[month]);window.scrollTo({top:0,behavior:'smooth'})}
+    let currentMonth=new Date().toISOString().slice(0,7);
+    // Use the device's local month, not UTC, near a month boundary.
+    const localNow=new Date();currentMonth=`${localNow.getFullYear()}-${String(localNow.getMonth()+1).padStart(2,'0')}`;
+    byId('month').value=currentMonth;
+    byId('month').addEventListener('change',e=>{const next=e.target.value;if(next)changeMonth(next)});
+    for(const id of ['prev-date','curr-date'])byId(id).addEventListener('change',()=>{dirty=true;setStatus('Есть несохранённые изменения')});
+    byId('save').addEventListener('click',save);
+    byId('next').addEventListener('click',()=>{const [y,m]=currentMonth.split('-').map(Number);const d=new Date(y,m,1);const next=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;changeMonth(next)});
+    byId('add-trigger').addEventListener('click',()=>{byId('add-form').classList.toggle('open');if(byId('add-form').classList.contains('open'))byId('new-name').focus()});
+    byId('cancel-add').addEventListener('click',()=>byId('add-form').classList.remove('open'));
+    byId('add-form').addEventListener('submit',async e=>{e.preventDefault();const name=byId('new-name').value.trim(),unit=byId('new-unit').value.trim();if(!name||!unit)return;let id='meter_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);db.meters.push({id,name,unit,tariff:''});if(!await persist()){db.meters.pop();return}draft[id]={prev:prevReading(id,currentMonth),curr:'',tariff:''};dirty=true;renderRows();byId('new-name').value='';byId('add-form').classList.remove('open');setStatus('Счётчик добавлен. Введите показания и тариф.')});
+    function buildReport(){const data=compute();let out=`Счётчики квартиры — ${monthText(currentMonth)}\nПредыдущие: ${dateText(byId('prev-date').value)}\nТекущие: ${dateText(byId('curr-date').value)}\n`;for(const r of data.rows){out+=`${r.meter.name}: ${r.ok?`${r.meter.id==='drain'?'ХВС + ГВС':`${r.prev} → ${r.curr}`}; расход ${number(r.usage)} ${r.meter.unit} × ${number(r.tariff)} ₽ = ${money(r.amount)}`:'не заполнено'}\n`}const w=data.rows.filter(r=>['cold','hot','drain'].includes(r.meter.id));const e=data.rows.filter(r=>r.meter.id.startsWith('electric_'));out+=`Итого за воду: ${w.length===3&&w.every(r=>r.ok)?money(w.reduce((s,r)=>s+r.amount,0)):'—'}\nИтого за электричество: ${e.length&&e.every(r=>r.ok)?money(e.reduce((s,r)=>s+r.amount,0)):'—'}\n`;out+=`ИТОГО: ${money(data.total)}\n`;if(data.filled!==db.meters.length)out+='Внимание: не все счётчики заполнены.\n';return out}
+    byId('copy').addEventListener('click',async()=>{const content=buildReport();try{await navigator.clipboard.writeText(content);setStatus('Расчёт скопирован в буфер обмена',false,true)}catch{const t=document.createElement('textarea');t.value=content;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();setStatus(ok?'Расчёт скопирован':'Не удалось скопировать; воспользуйтесь резервной копией',!ok,ok)}});
+    function download(name,content){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([content],{type:'application/json;charset=utf-8'}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+    byId('export').addEventListener('click',()=>download('Счётчики_квартиры_резервная_копия_ВММ.json',JSON.stringify(db,null,2)));
+    byId('import-btn').addEventListener('click',()=>byId('import-file').click());
+    byId('import-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const restored=JSON.parse(await file.text());if(!validateDb(restored))throw new Error('Неверный формат');if(!confirm('Восстановление заменит все текущие данные и историю. Продолжить?'))return;const before=db;db=upgrade(restored);activeApartment().data=db;if(!await persist()){db=before;activeApartment().data=before;return}buildDraft(currentMonth);renderRows();renderHistory();setStatus('Данные восстановлены из файла',false,true)}catch{setStatus('Не удалось прочитать файл резервной копии',true)}finally{e.target.value=''}});
+  </script>
+<script src="accounts.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol === 'https:'){navigator.serviceWorker.register('./sw.js').catch(console.warn);}</script>
+</body>
+</html>
